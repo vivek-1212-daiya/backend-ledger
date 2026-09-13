@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ledger App</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f5f7fb;
+      color: #1f2937;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 40px auto;
+      padding: 24px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    h1 {
+      margin-top: 0;
+    }
+
+    form {
+      display: grid;
+      gap: 10px;
+      max-width: 360px;
+      margin-bottom: 20px;
+    }
+
+    input,
+    button {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      cursor: pointer;
+    }
+
+    .card {
+      margin-top: 16px;
+      padding: 12px;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>Ledger App</h1>
+    <p>Register, login, create an account, and view your balance from one simple UI.</p>
+
+    <h2>Register</h2>
+    <form id="registerForm">
+      <input name="name" placeholder="Name" required />
+      <input name="email" type="email" placeholder="Email" required />
+      <input name="password" type="password" placeholder="Password" required />
+      <button type="submit">Register</button>
+    </form>
+
+    <h2>Login</h2>
+    <form id="loginForm">
+      <input name="email" type="email" placeholder="Email" required />
+      <input name="password" type="password" placeholder="Password" required />
+      <button type="submit">Login</button>
+    </form>
+
+    <div class="actions">
+      <button id="createAccountBtn">Create Account</button>
+      <button id="loadAccountsBtn">Load Accounts</button>
+      <button id="loadBalanceBtn">Load Balance</button>
+    </div>
+
+    <div id="message" class="card"></div>
+    <div id="accounts" class="card"></div>
+  </div>
+
+  <script>
+    const messageBox = document.getElementById('message');
+    const accountsBox = document.getElementById('accounts');
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, {
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+        ...options
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.message || 'Request failed');
+      }
+      return data;
+    }
+
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = new FormData(e.target);
+      const payload = Object.fromEntries(form.entries());
+      try {
+        const result = await api('/api/auth/register', { method: 'POST', body: JSON.stringify(payload) });
+        messageBox.innerHTML = `<strong>Registered:</strong> ${JSON.stringify(result, null, 2)}`;
+      } catch (err) {
+        messageBox.innerHTML = `<strong>Error:</strong> ${err.message}`;
+      }
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = new FormData(e.target);
+      const payload = Object.fromEntries(form.entries());
+      try {
+        const result = await api('/api/auth/login', { method: 'POST', body: JSON.stringify(payload) });
+        messageBox.innerHTML = `<strong>Logged in:</strong> ${JSON.stringify(result, null, 2)}`;
+      } catch (err) {
+        messageBox.innerHTML = `<strong>Error:</strong> ${err.message}`;
+      }
+    });
+
+    document.getElementById('createAccountBtn').addEventListener('click', async () => {
+      try {
+        const result = await api('/api/account', { method: 'POST' });
+        messageBox.innerHTML = `<strong>Account created:</strong> ${JSON.stringify(result, null, 2)}`;
+      } catch (err) {
+        messageBox.innerHTML = `<strong>Error:</strong> ${err.message}`;
+      }
+    });
+
+    document.getElementById('loadAccountsBtn').addEventListener('click', async () => {
+      try {
+        const result = await api('/api/account/user-account');
+        accountsBox.innerHTML = `<strong>Your accounts:</strong><pre>${JSON.stringify(result, null, 2)}</pre>`;
+      } catch (err) {
+        accountsBox.innerHTML = `<strong>Error:</strong> ${err.message}`;
+      }
+    });
+
+    document.getElementById('loadBalanceBtn').addEventListener('click', async () => {
+      try {
+        const result = await api('/api/account/user-account');
+        const accountId = result.accountList?.[0]?._id;
+        if (!accountId) throw new Error('No account found');
+        const balance = await api(`/api/account/balance/${accountId}`);
+        messageBox.innerHTML = `<strong>Balance:</strong> ${JSON.stringify(balance, null, 2)}`;
+      } catch (err) {
+        messageBox.innerHTML = `<strong>Error:</strong> ${err.message}`;
+      }
+    });
+  </script>
+</body>
+
+</html>
