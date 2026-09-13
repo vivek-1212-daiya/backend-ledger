@@ -9,7 +9,7 @@ async function accountController(req,res){
   });
 
   res.status(201).json({
-    mesage:"account created successfully",
+    mesage:"account created",
     account
   });
 
