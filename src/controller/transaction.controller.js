@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 const accountModel = require("../model/account.model.js");
 const transactionModel  = require("../model/transaction.model.js");
 const ledgerModel  = require("../model/ledger.model.js");
-const emailService=require("../services/mail.service.js");
+// const emailService=require("../services/mail.service.js");
 
 /**
  * validate the input fields
@@ -30,10 +30,14 @@ async function transactionController(req,res){
     });
   }
   const isFromAccountValid= await accountModel.findOne({_id:fromAccount,user:req.user._id});
- 
+  const fromUserId=req.user._id;
   const isToAccountValid=await accountModel.findOne({_id:toAccount}).populate("user");
   if(!isFromAccountValid||!isToAccountValid){
     return res.status(400).json({
+      isFromAccountValid,
+      fromAccount,
+      fromUserId,
+
       message:"provided account id's are not valid"
     });
   }
@@ -107,11 +111,11 @@ async function transactionController(req,res){
 
   }],{session});
 
-    await (()=>{
-    return new Promise((resolve)=>{
-      setTimeout(resolve,30*1000);
-    });
-  })();
+  //   await (()=>{
+  //   return new Promise((resolve)=>{
+  //     setTimeout(resolve,30*1000);
+  //   });
+  // })();
 
   const ledgerCredit=await ledgerModel.create([{
   account:isToAccountValid._id,
@@ -130,14 +134,20 @@ async function transactionController(req,res){
     update
 });
 
-}catch(err){
-  console.log("transaction is pending due to some issue, please retry again");
+}catch (err) {
+  await session.abortTransaction();
+  await session.endSession();
+  const update=await transactionModel.findOneAndUpdate({_id:transaction._id},{status:"NOTCOMPLETED"},{session,new:true
+  });
   console.log(err);
 
+  return res.status(500).json({
+    message: "Transaction failed"
+  });
 }
 
-const toAccountEmail=isToAccountValid.user.email;
-const fromAccountEmail=req.user.email;
+// const toAccountEmail=isToAccountValid.user.email;
+// const fromAccountEmail=req.user.email;
 /*
 await emailService.sendEmailForCredit({toAccountEmail,fromAccountEmail});
 await emailService.sendEmailForDebit({toAccountEmail,fromAccountEmail});
@@ -184,7 +194,7 @@ async function initialFundingController(req,res){
   }
   
 
-  isIdempotencyKeyValid=await transactionModel.findOne({idempotencyKey});
+  const isIdempotencyKeyValid=await transactionModel.findOne({idempotencyKey});
   if(isIdempotencyKeyValid){
     if(isIdempotencyKeyValid.status=="PENDING"){
       return res.status(400).json({
@@ -227,9 +237,9 @@ async function initialFundingController(req,res){
 
   }],{session});
 
-  await (()=>{
-    return new Promise(resolve=>setTimeout(resolve,15*1000));
-  })()
+  // await (()=>{
+  //   return new Promise(resolve=>setTimeout(resolve,15*1000));
+  // })()
 
   const ledgerCredit=await ledgerModel.create([{
   account:isToAccountValid._id,
@@ -249,14 +259,20 @@ async function initialFundingController(req,res){
     update
 });
 
-}catch(err){
-  console.log("transaction is pending due to some issue, please retry after some times");
+}catch (err) {
+  await session.abortTransaction();
+  await session.endSession();
+  const update=await transactionModel.findOneAndUpdate({_id:transaction._id},{status:"NOTCOMPLETED"},{session,new:true
+  });
   console.log(err);
 
+  return res.status(500).json({
+    message: "Transaction failed"
+  });
 }
 
-const toAccountEmail=isToAccountValid.user.email;
-const fromAccountEmail=req.user.email;
+// const toAccountEmail=isToAccountValid.user.email;
+// const fromAccountEmail=req.user.email;
 /*
 
 await emailService.sendEmailForCredit({toAccountEmail,fromAccountEmail,amount});

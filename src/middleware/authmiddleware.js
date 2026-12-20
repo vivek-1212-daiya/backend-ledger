@@ -20,10 +20,11 @@ async function authmiddleware(req, res, next) {
         message: "token invalid"
       });
     }
+    let data;
     try{
-    const data = jwt.verify(token, process.env.JWT_SECRET);
+     data = jwt.verify(token, process.env.JWT_SECRET);
     }catch(err){
-      console.log(err);
+      console.log("jwt error",err);
     }
     const user = await userModel.findOne({ _id: data.id });
     if (!user) {

@@ -1,7 +1,7 @@
 const userModel = require('../model/user.model.js');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const mailer = require('../services/mail.service.js');
+// const mailer = require('../services/mail.service.js');
 const blackListingModel = require('../model/blackListing.model.js');
 /**
  * @name registerController
@@ -41,11 +41,12 @@ async function userRegisterController(req, res) {
     user: {
       username: user.name,
       email: user.email,
-      id: user._id
+      id: user._id,
+      token
     }
   });
 
-  mailer(user.email);
+  // mailer(user.email);
 
 
 }

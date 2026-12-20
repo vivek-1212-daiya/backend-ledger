@@ -6,7 +6,7 @@ const systemUserMiddleware = require('../middleware/systemUserMiddleware.js');
 
 
 router.post('/create-transaction',authmiddleware,transaction.transactionController);
-console.log("hello");
+
 router.post('/initial-funding',systemUserMiddleware,transaction.initialFundingController);
 
 
